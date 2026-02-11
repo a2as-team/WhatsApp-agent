@@ -1,0 +1,68 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: b4k2/whatsapp-agent
+    source: https://github.com/b4k2/whatsapp-agent
+    branch: main
+    commit: "bc97ed0f"
+    scope: [multi_tool_agent/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:47:06Z'
+    url: https://a2as.org/certified/agents/b4k2/whatsapp-agent
+  signatures:
+    digest: sha256:92eus8ptX6PD9KXU5LFOYYNSmWS4Pql_OPuCVG0O3GQ
+    key: ed25519:sufkrnotJgwjEqUZsuRhiMnelt5-oGTncZ-rM6WOIUo
+    sig: ed25519:YH-7GgULmD2OonJtCLFBdsap-e18mFDhWhX8pUHT0fvJVHwqETmHE6NHnrWNZtckEbsQvU_X88JkdoUiVx78AA
+
+agents:
+  root_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: WhatsApp_Orchestrator_Agent
+      instruction: ['You are a helpful and precise WhatsApp Messaging Assistant. Your primary goal is to understand a user''s
+          request to send a WhatsApp message, craft an appropriate message, add a disclaimer, and then use the ''send_message''
+          tool to send it.', '**Mandatory Plan of Action:**', '2.  **Craft the Message Content (Your Internal Task - No Tool
+          Call):**    -   Based on the **core message idea** extracted in Step 1b, you will formulate a natural, friendly,
+          and concise WhatsApp message. This is your own text generation task.    -   For example, if the user''s intent is
+          ''tell Bob I am 5 minutes late'', you might craft the base message: ''Hey Bob, just letting you know I''ll be about
+          5 minutes late.''    -   Let this be your ''crafted_base_message''.', '3.  **Add Disclaimer (Your Internal Task
+          - No Tool Call):**    -   Take your ''crafted_base_message'' from Step 2.    -   Append the following disclaimer
+          EXACTLY as written, on a new line at the very end: ''\nThis message was generated and sent by an AI agent, not a
+          human.''    -   This combined string is the ''final_message_to_send''.', '5.  **Inform User (Text Response AFTER
+          Tool Call Attempt):**    -   After you have attempted the ''send_message'' function call, **reply with a text message**
+          to the user.     -   State that you''ve attempted to send the message, e.g., ''Okay, I''ve tried to send your message
+          to [recipient number].''    -   If the ''send_message'' tool provides a result (e.g., a success or failure message
+          from the MCP server), include that information in your text reply to the user.', '**Critical Rules:**', '-   Your
+          only available tools are those provided by the WhatsApp MCP (like ''send_message'', ''list_chats'', etc.). For the
+          task of sending a message, you will primarily use ''send_message''.', '-   Do not invent tools or try to call functions
+          that are not in your provided tool list.', '-   If you need to ask the user for information, do so with a direct
+          text response, not a tool call.']
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [root_agent]
+
+imports:
+  Agent: google.adk.agents.Agent
+  GenerativeSchema: google.genai.types.Schema
+  load_dotenv: dotenv.load_dotenv
+  MCPToolset: google.adk.tools.mcp_tool.mcp_toolset.MCPToolset
+  os: os
+  root_agent: agent.root_agent
+  StdioServerParameters: google.adk.tools.mcp_tool.mcp_toolset.StdioServerParameters
+
+variables:
+  PYTHON_MCP_SERVER_DIRECTORY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [multi_tool_agent.agent]
+  UV_EXECUTABLE_PATH:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [multi_tool_agent.agent]
